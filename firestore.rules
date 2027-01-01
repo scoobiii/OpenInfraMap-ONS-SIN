@@ -1,0 +1,273 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserSession(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'displayName',
+        'email',
+        'lastTab',
+        'preferredArea',
+        'preferredDays',
+        'voltageFilter',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'displayName',
+        'email',
+        'photoURL',
+        'lastTab',
+        'preferredArea',
+        'preferredDays',
+        'voltageFilter',
+        'sintegreUsernameHint',
+        'layerPrefs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.displayName is string
+      && data.displayName.size() <= 120
+      && data.email is string
+      && data.email.size() <= 200
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && data.lastTab in ['map', 'tables', 'energy', 'apis', 'vuc', 'repos', 'session']
+      && data.preferredArea in ['SECO', 'S', 'NE', 'N']
+      && data.preferredDays is int
+      && data.preferredDays in [3, 7, 14]
+      && data.voltageFilter in ['all', 'hvdc', '500', '230', 'low']
+      && (!('sintegreUsernameHint' in data) || (data.sintegreUsernameHint is string && data.sintegreUsernameHint.size() <= 120))
+      && (!('layerPrefs' in data) || (data.layerPrefs is map && data.layerPrefs.size() <= 20))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidApiHistoryEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'apiSlug',
+        'accessMode',
+        'ok',
+        'httpStatus',
+        'code',
+        'latencyMs',
+        'sourceUrl',
+        'message',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'apiSlug',
+        'accessMode',
+        'ok',
+        'httpStatus',
+        'code',
+        'latencyMs',
+        'recordCount',
+        'sourceUrl',
+        'message',
+        'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.apiSlug in [
+        'ApurTransmissao',
+        'Carga',
+        'DESSEM',
+        'EnergiaAgora',
+        'Hidrologia',
+        'Nexus',
+        'Operacao',
+        'PDP',
+        'ProcOpMPO',
+        'SGI-OP',
+        'SGPMR',
+        'Teleassistencia'
+      ]
+      && data.accessMode in ['public_live', 'sintegre_auth']
+      && data.ok is bool
+      && data.httpStatus is int
+      && data.httpStatus >= 100
+      && data.httpStatus <= 599
+      && data.code is string
+      && data.code.size() >= 1
+      && data.code.size() <= 60
+      && data.latencyMs is int
+      && data.latencyMs >= 0
+      && data.latencyMs <= 120000
+      && (!('recordCount' in data) || data.recordCount == null || (data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 1000000))
+      && data.sourceUrl is string
+      && data.sourceUrl.size() <= 300
+      && data.message is string
+      && data.message.size() <= 400
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSavedAsset(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'sourceLabel',
+        'title',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'sourceLabel',
+        'title',
+        'subtitle',
+        'equipmentCode',
+        'voltageKv',
+        'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.sourceLabel is string
+      && data.sourceLabel.size() >= 1
+      && data.sourceLabel.size() <= 80
+      && data.title is string
+      && data.title.size() >= 1
+      && data.title.size() <= 180
+      && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200))
+      && (!('equipmentCode' in data) || (data.equipmentCode is string && data.equipmentCode.size() <= 80))
+      && (!('voltageKv' in data) || data.voltageKv == null || (data.voltageKv is number && data.voltageKv >= 0 && data.voltageKv <= 2000))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSearchHistoryEntry(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'scope',
+        'query',
+        'resultCount',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'scope',
+        'query',
+        'resultCount',
+        'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.scope in ['ckan', 'sinmaps']
+      && data.query is string
+      && data.query.size() >= 1
+      && data.query.size() <= 120
+      && data.resultCount is int
+      && data.resultCount >= 0
+      && data.resultCount <= 100000
+      && data.createdAt is timestamp;
+    }
+
+    // Per-user private session & preferences (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSession(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSession(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'lastTab',
+          'preferredArea',
+          'preferredDays',
+          'voltageFilter',
+          'sintegreUsernameHint',
+          'layerPrefs',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // Immutable API probe history per user
+      match /apiHistory/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidApiHistoryEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      // Saved SINmaps/OpenInfraMap assets per user
+      match /savedAssets/{assetId} {
+        allow get: if isValidId(userId) && isValidId(assetId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isOwner(userId)
+          && isValidSavedAsset(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(assetId) && isOwner(userId);
+      }
+
+      // Search history per user
+      match /searchHistory/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidSearchHistoryEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+    }
+  }
+}

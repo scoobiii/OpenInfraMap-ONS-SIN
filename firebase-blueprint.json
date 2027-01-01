@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Perfil privado, preferências de sessão e lembrete não-secreto de integração ONS isolados por usuário (uid).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID do proprietário da sessão.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nome de exibição do usuário autenticado.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email verificado do usuário (PII isolada ao owner).",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL da foto de perfil Google (opcional).",
+          "maxLength": 500
+        },
+        "lastTab": {
+          "type": "string",
+          "enum": ["map", "tables", "energy", "apis", "repos", "session"],
+          "description": "Última aba ativa da sessão do usuário."
+        },
+        "preferredArea": {
+          "type": "string",
+          "enum": ["SECO", "S", "NE", "N"],
+          "description": "Subsistema padrão na análise de Carga e Balanço."
+        },
+        "preferredDays": {
+          "type": "integer",
+          "description": "Janela padrão em dias (3, 7 ou 14)."
+        },
+        "voltageFilter": {
+          "type": "string",
+          "enum": ["all", "hvdc", "500", "230", "low"],
+          "description": "Filtro de classe de tensão ativo no mapa."
+        },
+        "sintegreUsernameHint": {
+          "type": "string",
+          "description": "Identificador não-secreto de referência da conta SINtegre (senhas nunca são salvas no Firestore).",
+          "maxLength": 120
+        },
+        "layerPrefs": {
+          "type": "object",
+          "description": "Mapa booleano com visibilidade das camadas do mapa."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp de criação da sessão (imutável)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp da última atualização da sessão."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "lastTab",
+        "preferredArea",
+        "preferredDays",
+        "voltageFilter",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApiProbeHistoryEntry": {
+      "title": "ApiProbeHistoryEntry",
+      "description": "Registro imutável de teste ao vivo executado pelo usuário em uma das 12 APIs do ONS.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "apiSlug": {
+          "type": "string",
+          "enum": [
+            "ApurTransmissao",
+            "Carga",
+            "DESSEM",
+            "EnergiaAgora",
+            "Hidrologia",
+            "Nexus",
+            "Operacao",
+            "PDP",
+            "ProcOpMPO",
+            "SGI-OP",
+            "SGPMR",
+            "Teleassistencia"
+          ]
+        },
+        "accessMode": {
+          "type": "string",
+          "enum": ["public_live", "sintegre_auth"]
+        },
+        "ok": { "type": "boolean" },
+        "httpStatus": { "type": "integer" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "latencyMs": { "type": "integer" },
+        "recordCount": { "type": "integer" },
+        "sourceUrl": { "type": "string", "maxLength": 300 },
+        "message": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "apiSlug",
+        "accessMode",
+        "ok",
+        "httpStatus",
+        "code",
+        "latencyMs",
+        "sourceUrl",
+        "message",
+        "createdAt"
+      ]
+    },
+    "SavedAsset": {
+      "title": "SavedAsset",
+      "description": "Ativo do SINmaps ou OpenInfraMap favoritado pelo usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "equipmentCode": { "type": "string", "maxLength": 80 },
+        "voltageKv": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sourceLabel", "title", "createdAt"]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "Registro imutável de busca no CKAN Dados Abertos ONS ou no mapa SINmaps.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scope": { "type": "string", "enum": ["ckan", "sinmaps"] },
+        "query": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "resultCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "scope", "query", "resultCount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "Preferências e estado de sessão isolados ao próprio usuário."
+    },
+    "/users/{userId}/apiHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/ApiProbeHistoryEntry" },
+      "description": "Histórico imutável de execuções de teste nas 12 APIs ONS."
+    },
+    "/users/{userId}/savedAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/SavedAsset" },
+      "description": "Ativos do SINmaps favoritados pelo usuário."
+    },
+    "/users/{userId}/searchHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "Histórico de buscas CKAN/SINmaps por usuário."
+    }
+  }
+}

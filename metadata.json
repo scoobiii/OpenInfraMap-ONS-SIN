@@ -1,0 +1,6 @@
+{
+  "name": "OpenInfraMap ONS SIN",
+  "description": "Plataforma geoespacial integrando vector tiles do OpenInfraMap, camadas ao vivo do ONS SINmaps (SINDAT), dados públicos de Carga/Energia/Hidrologia e catálogo das 12 APIs ONS-SINtegre.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
